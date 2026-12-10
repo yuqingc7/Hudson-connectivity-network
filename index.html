@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore directed habitat connectivity in the Hudson River estuary across 12 model scenarios.">
+<title>Hudson connectivity · Excel upload</title>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/leaflet.js"></script><script defer src="vendor/plotly-basic.min.js"></script>
+<script defer src="vendor/xlsx.full.min.js"></script>
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to controls</a>
+<header class="site-header">
+<div><h1>Hudson River habitat connectivity</h1><p>Directed, weighted habitat networks</p></div>
+<nav aria-label="Page"><a href="#explorer">Network</a><a href="#guide">Definitions</a></nav>
+</header>
+<main>
+<section class="card workbook-controls" aria-label="Excel workbook">
+  <h2>Load a connectivity workbook</h2>
+  <div class="workbook-fields">
+    <label>Excel workbook <input id="workbook-file" type="file" accept=".xlsx"></label>
+    <label>Worksheet <select id="worksheet" disabled></select></label>
+    <label>Stored weight units <select id="matrix-units"><option value="fraction">Fractions (0–1)</option><option value="percent">Percent numbers (0–100)</option></select></label>
+    <label>Cell range (optional) <input id="matrix-range" type="text" placeholder="Auto-detect"></label>
+    <button id="load-matrix" class="small-button" type="button" disabled>Load worksheet</button>
+  </div>
+  <p id="upload-status" class="subtle" role="status">Choose an Excel workbook to begin. The file stays in this browser.</p>
+  <details class="subtle">
+    <summary>Supported Excel layouts</summary>
+    <p>For a new workbook, put one matrix per tab. Start at A1, put destination IDs across row 1 and source IDs down column A, and store numeric fractions in the body. Leave Cell range blank for this layout. Existing project tabs with the “Connectivity Yellow Polygons 30 runs Combined” heading can also be loaded directly. Include Y1–Y38 and optionally label flush zones Y39 and Y40. For an unlabeled matrix, use 38 or 40 rows and columns in Y-ID order and enter the cell range. Use 0 for no connection and keep each source row at or below 100%.</p>
+    <p>Use fractions for values Excel stores as 0.05, including cells formatted as 5%. Use percent numbers if Excel stores the value as 5.</p>
+  </details>
+</section>
+<div id="load-status" role="status" class="status-banner">Loading map resources…</div>
+<section id="explorer" class="explorer" aria-label="Network explorer" hidden>
+<aside id="controls" class="controls card">
+<div class="section-heading"><h2>Selection and connections</h2></div>
+<label>Habitat or release set<select id="selection"></select></label>
+<p class="subtle">Or click a habitat on the map.</p>
+<fieldset class="direction-field"><legend>Direction</legend><div class="segmented"><label><input type="radio" name="direction" value="incoming"><span>Incoming</span></label><label><input type="radio" name="direction" value="outgoing" checked><span>Outgoing</span></label><label><input type="radio" name="direction" value="both"><span>Both</span></label></div></fieldset>
+<label>Connections to display<select id="limit"><option value="5">5 strongest</option><option value="10">10 strongest</option><option value="all">All above cutoff</option></select></label>
+<div class="range-label"><label for="cutoff">Minimum link weight</label><output id="cutoff-value" for="cutoff">0.5%</output></div>
+<input id="cutoff" type="range" min="0" max="5" step="0.1" value="0.5"><div class="range-ends"><span>0%</span><span>5%</span></div>
+<details class="exact-cutoff"><summary>Set an exact cutoff</summary><label>Percent of source releases<input id="cutoff-exact" type="number" min="0" max="100" step="0.01" value="0.5"></label></details>
+<p class="control-note">Display filters never change the complete-matrix node metrics.</p>
+<div class="control-divider"></div>
+<div class="section-heading"><h2>Display</h2></div>
+<label>Circle area represents<select id="node-size" aria-describedby="node-size-help"><option value="constant">Equal size</option></select></label>
+<p id="node-size-help" class="subtle metric-help" aria-live="polite"></p>
+<p class="subtle"><a href="#metric-definitions">Metric definitions and examples</a></p>
+<div id="map-scale" class="map-scale"><span id="scale-title">Outgoing strength</span><svg viewBox="0 0 130 69" role="img" aria-label="Shared node-area key: strengths 0.1 and 0.5"><circle cx="28" cy="25" r="6.96"/><circle cx="91" cy="25" r="15.56"/><text x="28" y="59">0.1</text><text x="91" y="59">0.5</text></svg><span id="scale-note">Same area scale in every scenario</span></div>
+<label class="check"><input id="labels" type="checkbox" checked> Show relevant polygon labels</label>
+<label class="check"><input id="retention" type="checkbox" checked> Show self-retention loops</label>
+<label class="check"><input id="flush" type="checkbox" checked> Show flush-export chart</label>
+<button id="reset" class="text-button" type="button">Reset controls</button>
+</aside>
+<div class="map-column">
+<div class="map-card card"><div class="map-header"><div><p class="eyebrow" id="scenario-label"></p><h2 id="map-title">Habitat connections</h2></div><button id="fit-map" class="small-button" type="button">Fit map</button></div><div class="map-wrap"><div id="map" aria-label="Interactive Hudson habitat network"></div><div class="north" aria-hidden="true">N<br>↑</div><div class="map-legend"><span><i class="dot"></i> Habitat</span><span><i class="selected-dot"></i> Selected</span><span><i class="arrow-key">→</i> Source → destination</span><span><i class="loop-key">↻</i> Positive self-retention</span></div></div><div class="map-footer"><span id="edge-status" role="status" aria-live="polite"></span><span>Scroll to zoom · drag to pan</span></div><p id="empty-map" class="empty-message" hidden></p></div>
+<section class="connections card"><div class="table-header"><div><p class="eyebrow">Connection weights</p><h2 id="table-title">Ranked connections</h2></div><button id="download-links" class="small-button" type="button">Download CSV</button></div><p id="table-note" class="subtle"></p><div class="table-scroll"><table><caption class="sr-only">Ranked habitat connections for the current selection and direction</caption><thead><tr><th scope="col">Source</th><th scope="col">Destination</th><th scope="col">Source releases</th><th scope="col">Map</th></tr></thead><tbody id="edge-table"></tbody></table></div><button id="show-more" class="text-button" type="button" hidden>Show all matching connections</button></section>
+</div>
+<aside class="details-column"><section class="selection-card card"><p class="eyebrow">Selection summary</p><h2 id="selection-title"></h2><p id="selection-members" class="subtle"></p><div class="metric-grid"><div><span>Outgoing habitat</span><strong id="metric-out"></strong><small>of source releases</small></div><div><span>Incoming strength</span><strong id="metric-in"></strong><small>sum of source fractions</small></div><div><span>Self-retention</span><strong id="metric-self"></strong><small>same-polygon diagonal</small></div><div><span>Flush export</span><strong id="metric-flush"></strong><small>to model loss zones</small></div></div><p id="group-note" class="control-note"></p></section>
+<section class="card chart-card"><h2>Release fractions</h2><div id="fate-chart" aria-label="Release fraction chart"></div><p class="subtle">“Not in matrix” is the residual—not an assumed biological fate.</p></section>
+<section id="flush-card" class="card chart-card"><h2>Flush exports</h2><div id="flush-chart" aria-label="Flush exports chart"></div><p class="subtle">Y39/Y40 are quantified here, not placed on the habitat map.</p></section>
+<section class="card chart-card"><h2 id="rank-title">Highest habitat values</h2><div id="rank-chart" aria-label="Top five habitats by the ranked metric"></div><p id="rank-note" class="subtle"></p></section>
+</aside>
+</section>
+<section id="guide" class="guide card">
+  <h2>Definitions and methods</h2>
+  <h3 id="metric-definitions">Node size and habitat rankings</h3>
+  <p>Each metric uses all positive links among habitat polygons, with self-retention and flush zones excluded. The link cutoff and connection limit control which arrows appear on the map. Circle area represents the selected metric, with a scale shown under Display.</p>
+  <dl class="metric-definitions">
+    <dt>Outgoing habitat strength</dt>
+    <dd><span id="metric-definition-outgoing">The fraction of this polygon’s releases that reaches other habitats.</span> If 10% goes to one habitat and 5% to another, outgoing strength is 0.15, or 15% of this polygon’s releases.</dd>
+    <dt>Incoming habitat strength</dt>
+    <dd><span id="metric-definition-incoming">The sum of the fractions that other habitats send to this polygon.</span> If two sources each send 10% of their own releases here, incoming strength is 0.20. Each fraction has its own source denominator. Calculating the share of all releases would require weighting by source release counts.</dd>
+    <dt>Habitat out-degree</dt>
+    <dd><span id="metric-definition-out-degree">The number of distinct habitats this polygon sends releases to.</span> A polygon that sends to four habitats has out-degree 4. Every positive link contributes one, regardless of its weight.</dd>
+    <dt>Habitat in-degree</dt>
+    <dd><span id="metric-definition-in-degree">The number of distinct habitats that send releases to this polygon.</span> If six source habitats send any releases here, in-degree is 6.</dd>
+    <dt>Reciprocal neighbors</dt>
+    <dd><span id="metric-definition-reciprocal">The number of habitats connected to this polygon in both directions.</span> A pair counts once for each member, even if one direction is much stronger than the other. For example, 10% from A to B and 1% from B to A give A and B one reciprocal neighbor each.</dd>
+    <dt>HITS authority score</dt>
+    <dd><span id="metric-definition-authority">A relative receiving score that increases with strong links from high-scoring hubs.</span> Two habitats with similar incoming strength can have different authority scores if their sources have different hub scores.</dd>
+    <dt>HITS hub score</dt>
+    <dd><span id="metric-definition-hub">A relative sending score that increases with strong links to high-scoring authorities.</span> Two habitats with similar outgoing strength can have different hub scores if their destinations have different authority scores.</dd>
+    <dt>Equal size</dt>
+    <dd><span id="metric-definition-constant">All habitat circles have the same area.</span> Use this display when you want to focus on arrow direction or link weights.</dd>
+  </dl>
+  <p>HITS computes hub and authority scores together using the directed link weights. The highest hub score and the highest authority score each equal 1 within each scenario. Compare relative rankings when switching scenarios.</p>
+  <h3 class="guide-subheading">Links and release fractions</h3>
+  <div class="guide-grid">
+    <div><h3>Matrix weights</h3><p>Rows are sources and columns are destinations. A link of 2% means 2% of releases from that source reaches the destination. Arrowheads indicate direction. Curves show the connection between endpoints.</p></div>
+    <div><h3>Self-retention and flush export</h3><p>Self-retention is the fraction released and retained in the same polygon. Flush export is the fraction that reaches model flush zones Y39 or Y40. Both percentages use the original source’s releases as the denominator.</p></div>
+    <div><h3>Release fractions</h3><p>The chart separates self-retention, exchange with other set members, exchange with habitats outside the set, and flush export. “Not in matrix” is the remainder after subtracting all recorded destination fractions from 100%. The model output shown here leaves its fate unspecified.</p></div>
+    <div><h3>Release-set weighting</h3><p>Set summaries give each source polygon equal weight. For example, if two members export 10% and 30% to other habitats, the set average is 20%. A pooled fraction based on actual release totals would weight each member by its release count.</p></div>
+  </div>
+  <div class="provenance"><p id="provenance"></p><button id="download-matrix" class="small-button" type="button">Download complete matrix</button></div>
+</section>
+</main><footer class="site-footer"><span>Analysis: browser · Map: Leaflet · Charts: Plotly</span><span>Workbooks are read in your browser.</span></footer>
+</body></html>

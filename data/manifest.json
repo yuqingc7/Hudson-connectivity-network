@@ -1,0 +1,375 @@
+{
+  "nodeMetrics": [
+    {
+      "id": "incoming",
+      "attribute": "incoming_habitat_exchange",
+      "label": "Incoming habitat strength",
+      "maximum": 1,
+      "count": false
+    },
+    {
+      "id": "outgoing",
+      "attribute": "outgoing_habitat_exchange",
+      "label": "Outgoing habitat strength",
+      "maximum": 1,
+      "count": false
+    },
+    {
+      "id": "in-degree",
+      "attribute": "habitat_in_degree",
+      "label": "Habitat in-degree",
+      "maximum": 37,
+      "count": true
+    },
+    {
+      "id": "out-degree",
+      "attribute": "habitat_out_degree",
+      "label": "Habitat out-degree",
+      "maximum": 37,
+      "count": true
+    },
+    {
+      "id": "reciprocal",
+      "attribute": "habitat_reciprocal_degree",
+      "label": "Reciprocal neighbors",
+      "maximum": 37,
+      "count": true
+    },
+    {
+      "id": "authority",
+      "attribute": "habitat_authority",
+      "label": "HITS authority score",
+      "maximum": 1,
+      "count": false
+    },
+    {
+      "id": "hub",
+      "attribute": "habitat_hub",
+      "label": "HITS hub score",
+      "maximum": 1,
+      "count": false
+    }
+  ],
+  "scales": {
+    "node_strength_max": 1,
+    "edge_weight_max": 1,
+    "display_min_weight": 0.005,
+    "node_radius_max_m": 2000,
+    "loop_radius_m": 500,
+    "edge_width_base": 2,
+    "edge_width_span": 14,
+    "edge_bow_min_m": 1300,
+    "edge_bow_span_m": 9000,
+    "edge_curvature_max": 1.2,
+    "self_retention_max": 0.1,
+    "flush_loss_max": 0.3
+  },
+  "shoreline": {
+    "file": "shoreline.geojson",
+    "attribution": "Shoreline: Hudson River Shoreline, Hudson Estuary Physical Habitat Units (ArcGIS).",
+    "sourceUrl": "https://services2.arcgis.com/IsDCghZ73NgoYoz5/ArcGIS/rest/services/Physical_Habitat_Units__PHU__of_the_Hudson_River_Estuary_WFL1/FeatureServer/0",
+    "retrieved": "2026-12-07 05:23:55 UTC"
+  },
+  "nodes": [
+    {
+      "name": "Y1",
+      "longitude": -74.0135,
+      "latitude": 40.6687,
+      "is_flush": false
+    },
+    {
+      "name": "Y2",
+      "longitude": -74.0202,
+      "latitude": 40.6879,
+      "is_flush": false
+    },
+    {
+      "name": "Y3",
+      "longitude": -74.0149,
+      "latitude": 40.7259,
+      "is_flush": false
+    },
+    {
+      "name": "Y4",
+      "longitude": -74.0289,
+      "latitude": 40.7221,
+      "is_flush": false
+    },
+    {
+      "name": "Y5",
+      "longitude": -74.009,
+      "latitude": 40.7511,
+      "is_flush": false
+    },
+    {
+      "name": "Y6",
+      "longitude": -74.0194,
+      "latitude": 40.7569,
+      "is_flush": false
+    },
+    {
+      "name": "Y7",
+      "longitude": -73.9943,
+      "latitude": 40.7752,
+      "is_flush": false
+    },
+    {
+      "name": "Y8",
+      "longitude": -74.0016,
+      "latitude": 40.7825,
+      "is_flush": false
+    },
+    {
+      "name": "Y9",
+      "longitude": -73.9747,
+      "latitude": 40.8019,
+      "is_flush": false
+    },
+    {
+      "name": "Y10",
+      "longitude": -73.9833,
+      "latitude": 40.8054,
+      "is_flush": false
+    },
+    {
+      "name": "Y11",
+      "longitude": -73.9578,
+      "latitude": 40.8253,
+      "is_flush": false
+    },
+    {
+      "name": "Y12",
+      "longitude": -73.9681,
+      "latitude": 40.8281,
+      "is_flush": false
+    },
+    {
+      "name": "Y13",
+      "longitude": -73.9454,
+      "latitude": 40.8486,
+      "is_flush": false
+    },
+    {
+      "name": "Y14",
+      "longitude": -73.9582,
+      "latitude": 40.8504,
+      "is_flush": false
+    },
+    {
+      "name": "Y15",
+      "longitude": -73.9324,
+      "latitude": 40.87,
+      "is_flush": false
+    },
+    {
+      "name": "Y16",
+      "longitude": -73.9442,
+      "latitude": 40.8741,
+      "is_flush": false
+    },
+    {
+      "name": "Y17",
+      "longitude": -73.9212,
+      "latitude": 40.8887,
+      "is_flush": false
+    },
+    {
+      "name": "Y18",
+      "longitude": -73.9339,
+      "latitude": 40.892,
+      "is_flush": false
+    },
+    {
+      "name": "Y19",
+      "longitude": -73.915,
+      "latitude": 40.9062,
+      "is_flush": false
+    },
+    {
+      "name": "Y20",
+      "longitude": -73.9285,
+      "latitude": 40.9077,
+      "is_flush": false
+    },
+    {
+      "name": "Y21",
+      "longitude": -73.9099,
+      "latitude": 40.9233,
+      "is_flush": false
+    },
+    {
+      "name": "Y22",
+      "longitude": -73.9227,
+      "latitude": 40.9257,
+      "is_flush": false
+    },
+    {
+      "name": "Y23",
+      "longitude": -73.9022,
+      "latitude": 40.9464,
+      "is_flush": false
+    },
+    {
+      "name": "Y24",
+      "longitude": -73.9149,
+      "latitude": 40.9482,
+      "is_flush": false
+    },
+    {
+      "name": "Y25",
+      "longitude": -73.8926,
+      "latitude": 40.9711,
+      "is_flush": false
+    },
+    {
+      "name": "Y26",
+      "longitude": -73.9057,
+      "latitude": 40.9726,
+      "is_flush": false
+    },
+    {
+      "name": "Y27",
+      "longitude": -73.8862,
+      "latitude": 40.9998,
+      "is_flush": false
+    },
+    {
+      "name": "Y28",
+      "longitude": -73.901,
+      "latitude": 41.0036,
+      "is_flush": false
+    },
+    {
+      "name": "Y29",
+      "longitude": -73.8791,
+      "latitude": 41.0306,
+      "is_flush": false
+    },
+    {
+      "name": "Y30",
+      "longitude": -73.9024,
+      "latitude": 41.0318,
+      "is_flush": false
+    },
+    {
+      "name": "Y31",
+      "longitude": -73.8749,
+      "latitude": 41.055,
+      "is_flush": false
+    },
+    {
+      "name": "Y32",
+      "longitude": -73.8998,
+      "latitude": 41.0548,
+      "is_flush": false
+    },
+    {
+      "name": "Y33",
+      "longitude": -73.9124,
+      "latitude": 41.0553,
+      "is_flush": false
+    },
+    {
+      "name": "Y34",
+      "longitude": -73.8754,
+      "latitude": 41.0946,
+      "is_flush": false
+    },
+    {
+      "name": "Y35",
+      "longitude": -73.9045,
+      "latitude": 41.0954,
+      "is_flush": false
+    },
+    {
+      "name": "Y36",
+      "longitude": -73.8793,
+      "latitude": 41.1528,
+      "is_flush": false
+    },
+    {
+      "name": "Y37",
+      "longitude": -73.9118,
+      "latitude": 41.1507,
+      "is_flush": false
+    },
+    {
+      "name": "Y38",
+      "longitude": -73.9296,
+      "latitude": 41.2013,
+      "is_flush": false
+    },
+    {
+      "name": "Y39",
+      "longitude": -73.9632,
+      "latitude": 41.2852,
+      "is_flush": true
+    },
+    {
+      "name": "Y40",
+      "longitude": -73.9145,
+      "latitude": 40.6997,
+      "is_flush": true
+    }
+  ],
+  "releaseSets": {
+    "All Releases": [
+      "Y1",
+      "Y2",
+      "Y3",
+      "Y4",
+      "Y5",
+      "Y6",
+      "Y7",
+      "Y8",
+      "Y9",
+      "Y10",
+      "Y11",
+      "Y12",
+      "Y13",
+      "Y14",
+      "Y15",
+      "Y16",
+      "Y17",
+      "Y18",
+      "Y19",
+      "Y20",
+      "Y21",
+      "Y22",
+      "Y23",
+      "Y24",
+      "Y25",
+      "Y26",
+      "Y27",
+      "Y28",
+      "Y29",
+      "Y30",
+      "Y31",
+      "Y32",
+      "Y33",
+      "Y34",
+      "Y35",
+      "Y36",
+      "Y37",
+      "Y38"
+    ],
+    "East Shore Tappan Zee Release": [
+      "Y31",
+      "Y34"
+    ],
+    "Hudson River Park Release": [
+      "Y3",
+      "Y5"
+    ],
+    "Tappan Zee Release": [
+      "Y31",
+      "Y34",
+      "Y32",
+      "Y35"
+    ],
+    "West Shore Tappan Zee Release": [
+      "Y32",
+      "Y35"
+    ]
+  }
+}

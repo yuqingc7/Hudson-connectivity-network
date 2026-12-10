@@ -6,6 +6,8 @@ The viewer maps directed connections between Hudson River habitat polygons from 
 
 ## Load a workbook
 
+[Download a synthetic example workbook](https://yuqingc7.github.io/Hudson-connectivity-network/examples/Hudson-synthetic-connectivity-example.xlsx). It contains two matrix tabs with invented weights. Use **Fractions (0–1)** and leave **Cell range** blank.
+
 1. Choose an `.xlsx` file up to 25 MB.
 2. Select a worksheet and the units stored in its cells. Use **Fractions (0–1)** for both `0.05` and an Excel percentage stored as `0.05` but displayed as `5%`. Use **Percent numbers (0–100)** when the cell stores the number `5` to mean 5%.
 3. Click **Load worksheet**. To compare another tab, select it and load it from the same workbook.
@@ -30,4 +32,4 @@ These node metrics exclude same-polygon retention and flush zones. The viewer re
 
 ## Data and hosting
 
-GitHub Pages serves the site from the `gh-pages` branch. The public files contain the viewer, shoreline outlines, polygon IDs and coordinates, and release-set definitions. Workbooks and scenario matrix values are kept outside the deployment. A workbook selected in the viewer is read and analyzed in the visitor's browser. Sharing the site link gives collaborators access to the tool, while each collaborator supplies their own workbook.
+GitHub Pages serves the site from the `gh-pages` branch. The public files contain the viewer, shoreline outlines, polygon IDs and coordinates, and release-set definitions. Research workbooks and scenario matrix values are kept outside the deployment. The downloadable example contains invented weights. A workbook selected in the viewer is read and analyzed in the visitor's browser. Sharing the site link gives collaborators access to the tool, while each collaborator supplies their own workbook.

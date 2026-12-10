@@ -26,6 +26,7 @@
     <button id="load-matrix" class="small-button" type="button" disabled>Load worksheet</button>
   </div>
   <p id="upload-status" class="subtle" role="status">Choose an Excel workbook to begin. The file stays in this browser.</p>
+  <p class="subtle"><a href="./examples/Hudson-synthetic-connectivity-example.xlsx" download>Download a synthetic example workbook</a> (two tabs with invented connection weights).</p>
   <details class="subtle">
     <summary>Supported Excel layouts</summary>
     <p>For a new workbook, put one matrix per tab. Start at A1, put destination IDs across row 1 and source IDs down column A, and store numeric fractions in the body. Leave Cell range blank for this layout. Existing project tabs with the “Connectivity Yellow Polygons 30 runs Combined” heading can also be loaded directly. Include Y1–Y38 and optionally label flush zones Y39 and Y40. For an unlabeled matrix, use 38 or 40 rows and columns in Y-ID order and enter the cell range. Use 0 for no connection and keep each source row at or below 100%.</p>

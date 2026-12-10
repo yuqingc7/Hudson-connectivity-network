@@ -4,6 +4,12 @@
 
 The viewer maps directed connections between Hudson River habitat polygons from a connectivity matrix. Select a polygon or release set to explore incoming and outgoing links, compare habitat roles, and view self-retention and flush export.
 
+## Example visualization
+
+The Synthetic 2 worksheet shows incoming and outgoing links for Y25 at a 0.1% cutoff. Circle area represents the HITS hub score. The bars summarize release fractions and flush exports for the selected polygon.
+
+![Viewer screenshot showing six connections for Y25, with HITS hub scores as circle area and release fractions and flush exports at right](docs/images/synthetic-y25-viewer.png)
+
 ## Load a workbook
 
 [Download a synthetic example workbook](https://yuqingc7.github.io/Hudson-connectivity-network/examples/Hudson-synthetic-connectivity-example.xlsx). It contains two matrix tabs with invented weights. Use **Fractions (0–1)** and leave **Cell range** blank.

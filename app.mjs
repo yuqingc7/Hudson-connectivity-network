@@ -48,9 +48,8 @@ async function chooseWorkbook() {
   const file = $('workbook-file').files[0];
   workbook = null;
   $('worksheet').replaceChildren();
-  $('worksheet').disabled = true;
-  $('load-matrix').disabled = true;
-  $('view-mode').disabled = true;
+  for (const id of ['worksheet', 'worksheet-2', 'worksheet-3', 'load-matrix']) $(id).disabled = true;
+  $('view-mode').querySelector('[value="compare"]').disabled = false;
   if (!file) return uploadStatus('Choose an Excel workbook.');
   if (!/\.xlsx$/i.test(file.name) || file.size > 25 * 1024 * 1024) {
     return uploadStatus('Choose an .xlsx workbook up to 25 MB.', true);
@@ -73,16 +72,17 @@ async function chooseWorkbook() {
     second.replaceChildren(...opened.SheetNames.map(name => option(name, name)));
     third.replaceChildren(option('None', ''), ...opened.SheetNames.map(name => option(name, name)));
     second.value = [...matrixTabs, ...opened.SheetNames].find(name => name !== $('worksheet').value) ?? '';
-    $('view-mode').value = 'single';
-    $('view-mode').querySelector('[value="compare"]').disabled = opened.SheetNames.length < 2;
-    $('view-mode').disabled = false;
-    $('worksheet').disabled = false;
-    $('load-matrix').disabled = false;
+    const canCompare = opened.SheetNames.length > 1;
+    $('view-mode').querySelector('[value="compare"]').disabled = !canCompare;
+    if (!canCompare) $('view-mode').value = 'single';
+    for (const id of ['worksheet', 'worksheet-2', 'worksheet-3', 'load-matrix']) $(id).disabled = false;
     for (const id of ['matrix-range', 'matrix-range-2', 'matrix-range-3']) $(id).value = '';
     updateModeControls();
-    uploadStatus(`${file.name} · ${opened.SheetNames.length} worksheets. Choose a tab and load it.`);
+    const instructions = canCompare ? 'Choose the worksheets to display.' :
+      'This workbook has one worksheet. To compare tabs, choose a workbook with at least two.';
+    uploadStatus(`${file.name} · ${instructions}`);
   } catch (error) {
-    uploadStatus(error.message, true);
+    if (version === fileVersion) uploadStatus(error.message, true);
   }
 }
 

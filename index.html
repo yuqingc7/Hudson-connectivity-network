@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/leaflet.js"></script><script defer src="vendor/plotly-basic.min.js"></script>
 <script defer src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.mjs"></script>
+<script type="module" src="app.mjs?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#controls">Skip to controls</a>
@@ -20,19 +20,19 @@
   <h2>Load a connectivity workbook</h2>
   <div class="workbook-fields">
     <label>Excel workbook <input id="workbook-file" type="file" accept=".xlsx"></label>
-    <label>View <select id="view-mode" disabled><option value="single">Single tab</option><option value="compare">Compare tabs</option></select></label>
+    <label>View <select id="view-mode"><option value="single">Single tab</option><option value="compare">Compare tabs</option></select></label>
     <label><span id="worksheet-label">Worksheet</span> <select id="worksheet" disabled></select></label>
     <label>Stored weight units <select id="matrix-units"><option value="fraction">Fractions (0–1)</option><option value="percent">Percent numbers (0–100)</option></select></label>
     <label>Cell range (optional) <input id="matrix-range" type="text" placeholder="Auto-detect"></label>
     <button id="load-matrix" class="small-button" type="button" disabled>Load worksheet</button>
   </div>
   <div id="comparison-fields" class="workbook-fields" hidden>
-    <label>Second worksheet <select id="worksheet-2"></select></label>
+    <label>Second worksheet <select id="worksheet-2" disabled></select></label>
     <label>Second cell range (optional) <input id="matrix-range-2" type="text" placeholder="Auto-detect"></label>
-    <label>Third worksheet (optional) <select id="worksheet-3"></select></label>
+    <label>Third worksheet (optional) <select id="worksheet-3" disabled></select></label>
     <label id="range-3-label" hidden>Third cell range (optional) <input id="matrix-range-3" type="text" placeholder="Auto-detect"></label>
   </div>
-  <p id="upload-status" class="subtle" role="status">Choose an Excel workbook to begin. The file stays in this browser.</p>
+  <p id="upload-status" class="subtle" role="status">Choose an Excel workbook to begin. Comparing tabs requires at least two worksheets. The file stays in this browser.</p>
   <p class="subtle"><a href="./examples/Hudson-synthetic-connectivity-example.xlsx" download>Download a synthetic example workbook</a> (two tabs with invented connection weights).</p>
   <details class="subtle">
     <summary>Supported Excel layouts</summary>

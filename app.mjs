@@ -2,7 +2,10 @@ import {membersFor, connectionsFor, selectionSummary, percent, numericId, connec
 const $=id=>document.getElementById(id);
 const defaults={selection:'all',direction:'outgoing',cutoff:.005,limit:'5',nodeSize:'outgoing',labels:true,retention:true,flush:true};
 const state = {...defaults};
-let manifest, data, map, edgeLayer, nodeLayer, shoreline, workbook, loadedFile;
+let manifest, data, singleMap, shoreline, workbook, loadedFile, resizeObserver;
+let comparison = [], panels = [], loadedVersion = -1, syncingMaps = false;
+const limits = {single: defaults.limit, compare: 'all'};
+const worksheetColors = ['#356aaa', '#a65232', '#765293'];
 let allRows = false, fileVersion = 0;
 const colors={outgoing:'#17695f',incoming:'#3e73ad',internal:'#94713c'};
 const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o;};
@@ -11,7 +14,7 @@ async function fetchJson(path){const r=await fetch(path);if(!r.ok)throw new Erro
 function sizeMetric(id = state.nodeSize) {
   const metric = manifest.nodeMetrics.find(entry => entry.id === id);
   if (metric && id === 'incoming') {
-    return {...metric, maximum: Math.max(metric.maximum, data.incomingMaximum)};
+    return {...metric, maximum: Math.max(metric.maximum, data.incomingMaximum, ...comparison.map(tab => tab.incomingMaximum))};
   }
   return metric;
 }
@@ -47,6 +50,7 @@ async function chooseWorkbook() {
   $('worksheet').replaceChildren();
   $('worksheet').disabled = true;
   $('load-matrix').disabled = true;
+  $('view-mode').disabled = true;
   if (!file) return uploadStatus('Choose an Excel workbook.');
   if (!/\.xlsx$/i.test(file.name) || file.size > 25 * 1024 * 1024) {
     return uploadStatus('Choose an .xlsx workbook up to 25 MB.', true);
@@ -61,55 +65,112 @@ async function chooseWorkbook() {
     workbook = opened;
     loadedFile = file.name;
     $('worksheet').replaceChildren(...opened.SheetNames.map(name => option(name, name)));
-    const firstMatrix = opened.SheetNames.find(name => Object.values(opened.Sheets[name]).some(cell =>
+    const matrixTabs = opened.SheetNames.filter(name => Object.values(opened.Sheets[name]).some(cell =>
       cell?.v === 'Connectivity Yellow Polygons 30 runs Combined'));
-    if (firstMatrix) $('worksheet').value = firstMatrix;
+    if (matrixTabs.length) $('worksheet').value = matrixTabs[0];
+    const second = $('worksheet-2');
+    const third = $('worksheet-3');
+    second.replaceChildren(...opened.SheetNames.map(name => option(name, name)));
+    third.replaceChildren(option('None', ''), ...opened.SheetNames.map(name => option(name, name)));
+    second.value = [...matrixTabs, ...opened.SheetNames].find(name => name !== $('worksheet').value) ?? '';
+    $('view-mode').value = 'single';
+    $('view-mode').querySelector('[value="compare"]').disabled = opened.SheetNames.length < 2;
+    $('view-mode').disabled = false;
     $('worksheet').disabled = false;
     $('load-matrix').disabled = false;
-    $('matrix-range').value = '';
+    for (const id of ['matrix-range', 'matrix-range-2', 'matrix-range-3']) $(id).value = '';
+    updateModeControls();
     uploadStatus(`${file.name} · ${opened.SheetNames.length} worksheets. Choose a tab and load it.`);
   } catch (error) {
     uploadStatus(error.message, true);
   }
 }
 
+function updateModeControls() {
+  const comparing = $('view-mode').value === 'compare';
+  $('comparison-fields').hidden = !comparing;
+  $('worksheet-label').textContent = comparing ? 'First worksheet' : 'Worksheet';
+  $('load-matrix').textContent = comparing ? 'Load comparison' : 'Load worksheet';
+  $('range-3-label').hidden = !$('worksheet-3').value;
+}
+
+function readWorksheet(sheet, range) {
+  try {
+    const tab = importWorksheet(workbook.Sheets[sheet], XLSX, $('matrix-units').value,
+      manifest, range);
+    const habitats = tab.nodes.filter(node => !node.is_flush);
+    return {...tab, sheet, filename: loadedFile,
+      id: sheet.replace(/[^a-z0-9_-]+/gi, '_').slice(0, 70) || 'uploaded',
+      incomingMaximum: Math.ceil(Math.max(...habitats.map(node => node.incoming_habitat_exchange))),
+      flushMaximum: Math.ceil(10 * Math.max(...habitats.map(node => node.export_to_flush))) / 10};
+  } catch (error) {
+    throw new Error(`${sheet}: ${error.message}`);
+  }
+}
+
 function loadWorksheet() {
   if (!workbook) return;
-  const sheet = $('worksheet').value;
+  const compare = $('view-mode').value === 'compare';
+  const choices = [[$('worksheet').value, $('matrix-range').value]];
+  if (compare) {
+    choices.push([$('worksheet-2').value, $('matrix-range-2').value]);
+    if ($('worksheet-3').value) choices.push([$('worksheet-3').value, $('matrix-range-3').value]);
+  }
   try {
-    const next = importWorksheet(workbook.Sheets[sheet], XLSX, $('matrix-units').value,
-      manifest, $('matrix-range').value);
-    const habitats = next.nodes.filter(node => !node.is_flush);
-    next.incomingMaximum = Math.ceil(Math.max(...habitats.map(node => node.incoming_habitat_exchange)) - 1e-9);
-    next.flushMaximum = Math.ceil(10 * Math.max(...habitats.map(node => node.export_to_flush)) - 1e-9) / 10;
-    next.filename = loadedFile;
-    next.sheet = sheet;
-    next.id = sheet.replace(/[^a-z0-9_-]+/gi, '_').slice(0, 70) || 'uploaded';
+    if (new Set(choices.map(([sheet]) => sheet)).size !== choices.length) {
+      throw new Error('Choose different worksheets for each panel.');
+    }
+    const tabs = choices.map(([sheet, range]) => readWorksheet(sheet, range));
+    const previousView = comparison.length ? 'compare' : 'single';
+    const nextView = compare ? 'compare' : 'single';
+    const previousMap = panels[0]?.context.map ?? singleMap.map;
+    const camera = data ? [previousMap.getCenter(), previousMap.getZoom()] : null;
     const firstLoad = !data;
-    data = next;
+    data = tabs[0];
+    comparison = compare ? tabs : [];
+    limits[previousView] = state.limit;
+    state.limit = limits[nextView];
+    $('limit').value = state.limit;
     if (firstLoad) {
+      const habitats = data.nodes.filter(node => !node.is_flush);
       const strongest = habitats.reduce((a, b) => b.outgoing_habitat_exchange > a.outgoing_habitat_exchange ? b : a);
       state.selection = `node:${strongest.name}`;
     }
     allRows = false;
+    loadedVersion = fileVersion;
     setSelectionOptions();
     $('explorer').hidden = false;
-    if (firstLoad) {
-      map.invalidateSize();
-      fitMap();
+    $('explorer').classList.toggle('comparing', compare);
+    $('comparison-view').hidden = !compare;
+    $('explorer').querySelector('.map-column').hidden = compare;
+    $('explorer').querySelector('.details-column').hidden = compare;
+    $('download-matrix').textContent = compare ? 'Download first worksheet matrix' : 'Download complete matrix';
+
+    if (compare) {
+      buildComparisonMaps(tabs, previousView === 'compare' ? camera : null);
+    } else {
+      clearComparisonMaps();
+      singleMap.map.invalidateSize({pan: false});
+      if (camera) singleMap.map.setView(...camera, {animate: false});
+      else fitMap();
     }
     render();
-    uploadStatus(`Loaded ${sheet}, range ${next.range} · ${next.nodes.length} polygons.`);
+    uploadStatus(compare ? `Loaded ${tabs.length} worksheets for comparison.` :
+      `Loaded ${data.sheet}, range ${data.range} · ${data.nodes.length} polygons.`);
   } catch (error) {
     uploadStatus(error.message, true);
   }
 }
-function fitMap(){
-  const habitat=data.nodes.filter(n=>!n.is_flush);
-  map.fitBounds(L.latLngBounds(habitat.map(n=>[n.latitude,n.longitude])),{padding:[40,45],animate:false});
+
+function fitMap(target = singleMap.map) {
+  const habitats = data.nodes.filter(node => !node.is_flush);
+  target.fitBounds(L.latLngBounds(habitats.map(node => [node.latitude,node.longitude])), {
+    padding: target === singleMap.map ? [40, 45] : [25, 38], animate: false,
+  });
 }
-function initializeMap(){
-  map=L.map('map',{zoomControl:false,minZoom:8,maxZoom:17,zoomSnap:.25,attributionControl:true});
+
+function initializeMap(container) {
+  const map = L.map(container, {zoomControl:false,minZoom:8,maxZoom:17,zoomSnap:.25,attributionControl:true});
   L.control.zoom({position:'topleft'}).addTo(map);
   L.control.scale({position:'topleft',imperial:false}).addTo(map);
   map.attributionControl.setPrefix(false);
@@ -118,8 +179,63 @@ function initializeMap(){
   map.createPane('edges');map.getPane('edges').style.zIndex=410;
   map.createPane('nodes');map.getPane('nodes').style.zIndex=430;
   L.geoJSON(shoreline,{pane:'shoreline',interactive:false,style:{color:'#a9bdb4',weight:1.15,opacity:.85,fill:false}}).addTo(map);
-  edgeLayer=L.layerGroup().addTo(map);nodeLayer=L.layerGroup().addTo(map);
-  map.on('zoomend',()=>{if(data)renderMap();});
+  return {map, edgeLayer: L.layerGroup().addTo(map), nodeLayer: L.layerGroup().addTo(map)};
+}
+
+function clearComparisonMaps() {
+  for (const {context} of panels) {
+    resizeObserver.unobserve(context.map.getContainer());
+    context.map.remove();
+  }
+  panels = [];
+  $('comparison-maps').replaceChildren();
+}
+
+function synchronizeMaps(source) {
+  if (syncingMaps) return;
+  syncingMaps = true;
+  try {
+    const center = source.getCenter();
+    const zoom = source.getZoom();
+    for (const {context: {map}} of panels) {
+      if (map !== source && (map.getZoom() !== zoom || !map.getCenter().equals(center, 1e-7))) {
+        map.setView(center, zoom, {animate: false});
+      }
+    }
+  } finally {
+    syncingMaps = false;
+  }
+}
+
+function buildComparisonMaps(tabs, camera) {
+  clearComparisonMaps();
+  const grid = $('comparison-maps');
+  grid.style.setProperty('--panel-count', tabs.length);
+  grid.dataset.count = tabs.length;
+  let initialCamera = camera;
+  panels = tabs.map((tab, index) => {
+    const card = document.createElement('section');
+    card.className = 'card comparison-panel';
+    card.innerHTML = '<h3></h3><div class="comparison-map"></div><p class="subtle link-count"></p><div class="metric-grid"></div>';
+    card.querySelector('h3').textContent = tab.sheet;
+    card.style.borderTop = `3px solid ${worksheetColors[index]}`;
+    const container = card.querySelector('.comparison-map');
+    container.setAttribute('aria-label', `Connectivity map for ${tab.sheet}`);
+    grid.append(card);
+    const context = initializeMap(container);
+    if (initialCamera) context.map.setView(...initialCamera, {animate: false});
+    else {
+      fitMap(context.map);
+      initialCamera = [context.map.getCenter(), context.map.getZoom()];
+    }
+    return {card, context, tab};
+  });
+  for (const {tab, context} of panels) {
+    const {map} = context;
+    map.on('moveend', () => synchronizeMaps(map));
+    map.on('zoomend', () => renderMap(context, tab));
+    resizeObserver.observe(map.getContainer());
+  }
 }
 function curve(a,b){
   const p=L.CRS.EPSG3857.project(L.latLng(a.latitude,a.longitude)),q=L.CRS.EPSG3857.project(L.latLng(b.latitude,b.longitude));
@@ -129,17 +245,17 @@ function curve(a,b){
   const cx=(p.x+q.x)/2-dy/d*bow,cy=(p.y+q.y)/2+dx/d*bow;
   return Array.from({length:41},(_,i)=>{const t=i/40,u=1-t;return L.CRS.EPSG3857.unproject(L.point(u*u*p.x+2*u*t*cx+t*t*q.x,u*u*p.y+2*u*t*cy+t*t*q.y));});
 }
-function arrowhead(path,color,tip){
+function arrowhead(map,path,color,tip){
   const a=map.latLngToLayerPoint(path[32]),b=map.latLngToLayerPoint(path[34]),theta=Math.atan2(b.y-a.y,b.x-a.x);
   const size=7;
   const corners=[b,L.point(b.x-size*Math.cos(theta)+size*.5*Math.sin(theta),b.y-size*Math.sin(theta)-size*.5*Math.cos(theta)),L.point(b.x-size*Math.cos(theta)-size*.5*Math.sin(theta),b.y-size*Math.sin(theta)+size*.5*Math.cos(theta))];
   const marker=L.polygon(corners.map(p=>map.layerPointToLatLng(p)),{pane:'edges',stroke:false,fillColor:color,fillOpacity:.95});
   marker.bindTooltip(tip,{className:'connection-tip',sticky:true});return marker;
 }
-function renderMap(){
-  if(!data||!map._loaded)return;
+function renderMap({map, edgeLayer, nodeLayer}, tab){
+  if(!tab||!map._loaded)return;
   edgeLayer.clearLayers();nodeLayer.clearLayers();
-  const selected=new Set(membersFor(data,state.selection)),connections=connectionsFor(data,state),byId=new Map(data.nodes.map(n=>[n.name,n]));
+  const selected=new Set(membersFor(tab,state.selection)),connections=connectionsFor(tab,state),byId=new Map(tab.nodes.map(n=>[n.name,n]));
   const active=new Set([...selected,...connections.shown.flatMap(e=>[e.from,e.to])]);
   // Draw small links first so the strongest remain visible at crossings.
   for(const e of [...connections.shown].reverse()){
@@ -151,10 +267,10 @@ function renderMap(){
     line.bindTooltip(tip,{sticky:true,className:'connection-tip'});
     line.on('mouseover',()=>line.setStyle({weight:width+2,opacity:1}));
     line.on('mouseout',()=>line.setStyle({weight:width,opacity:.78}));
-    edgeLayer.addLayer(line);edgeLayer.addLayer(arrowhead(points,color,tip));
+    edgeLayer.addLayer(line);edgeLayer.addLayer(arrowhead(map,points,color,tip));
   }
   const metric = sizeMetric();
-  for(const n of data.nodes.filter(n=>!n.is_flush)){
+  for(const n of tab.nodes.filter(n=>!n.is_flush)){
     const xy=[n.latitude,n.longitude],isSelected=selected.has(n.name);
     const value = metric ? n[metric.attribute] : null;
     const radius = value === null ? 5.5 : 22 * Math.sqrt(value / metric.maximum);
@@ -220,7 +336,83 @@ function renderCharts(summary){
   $('rank-note').textContent = 'Top five habitats. Click a bar to select a habitat.';
   const chart=$('rank-chart');if(chart.removeAllListeners)chart.removeAllListeners('plotly_click');chart.on('plotly_click',event=>selectNode(event.points[0].y));
 }
-function render(){
+function groupedBars(id, summaries, labels, valuesFor, maximum, height) {
+  const traces = summaries.map((summary, index) => {
+    const values = valuesFor(summary);
+    return {
+      type: 'bar', orientation: 'h', name: comparison[index].sheet,
+      y: labels, x: values.map(value => value === null ? null : value * 100),
+      marker: {color: worksheetColors[index]},
+      text: values.map(value => value === null ? '' : percent(value)),
+      textposition: 'outside', cliponaxis: false,
+      hovertemplate: '%{y}: %{x:.4g}%<extra>%{fullData.name}</extra>',
+    };
+  });
+  const layout = baseLayout(height, 122);
+  layout.barmode = 'group';
+  layout.margin.r = 44;
+  layout.yaxis.categoryorder = 'array';
+  layout.yaxis.categoryarray = labels;
+  layout.xaxis = {...layout.xaxis, range: [0, maximum], ticksuffix: '%'};
+  Plotly.react(id, traces, layout, plotConfig);
+}
+
+function renderComparison() {
+  $('comparison-title').textContent = `Compare ${selectionName()}`;
+  $('provenance').textContent = `Workbook ${data.filename}. ${comparison.map(tab => `${tab.sheet} (${tab.range})`).join(', ')}. Summaries use the complete matrix. Source fractions are averaged equally across selected release-set members.`;
+  const summaries = panels.map(({card, context, tab}) => {
+    const summary = selectionSummary(tab, state.selection);
+    const {shown, qualifying, all} = connectionsFor(tab, state);
+    card.querySelector('.link-count').textContent =
+      `${shown.length} shown · ${qualifying.length} above cutoff · ${all.length} total matching`;
+    const metrics = [
+      ['Outgoing habitat', percent(summary.outgoing)],
+      ['Incoming strength', summary.incoming.toPrecision(4)],
+      ['Self-retention', percent(summary.self, 3)],
+      ['Flush export', summary.flush.length ? percent(summary.loss) : 'Unavailable'],
+    ];
+    card.querySelector('.metric-grid').replaceChildren(...metrics.map(([label, value]) => {
+      const tile = document.createElement('div');
+      const name = document.createElement('span');
+      const result = document.createElement('strong');
+      name.textContent = label;
+      result.textContent = value;
+      tile.append(name, result);
+      return tile;
+    }));
+    renderMap(context, tab);
+    return summary;
+  });
+  $('comparison-key').replaceChildren(...comparison.map((tab, index) => {
+    const entry = document.createElement('span');
+    const swatch = document.createElement('i');
+    swatch.style.backgroundColor = worksheetColors[index];
+    entry.append(swatch, document.createTextNode(tab.sheet));
+    return entry;
+  }));
+  const includeInternal = summaries[0].members.length > 1;
+  const outcomes = ['Self-retention', ...(includeInternal ? ['Other set members'] : []),
+    'Other habitat', 'Flush zones', 'Not in matrix'];
+  groupedBars('compare-fate-chart', summaries, outcomes, summary =>
+    [summary.self, ...(includeInternal ? [summary.internal] : []), summary.outside,
+      summary.flush.length ? summary.loss : null, summary.residual], 100, 300);
+
+  $('comparison-flush').hidden = !state.flush;
+  if (!state.flush) return;
+  const zones = ['Y39', 'Y40'];
+  const missing = summaries.flatMap((summary, index) => zones
+    .filter(id => !summary.flush.some(zone => zone.id === id))
+    .map(id => `${comparison[index].sheet}: ${id}`));
+  const maximum = 100 * Math.max(manifest.scales.flush_loss_max,
+    ...comparison.map(tab => tab.flushMaximum));
+  groupedBars('compare-flush-chart', summaries, zones, summary =>
+    zones.map(id => summary.flush.find(zone => zone.id === id)?.weight ?? null), maximum, 210);
+  $('compare-flush-note').textContent = missing.length ?
+    `Unavailable in the matrix: ${missing.join('; ')}.` :
+    'Y39 and Y40 are model loss zones. Values are percentages of source releases.';
+}
+
+function renderSingle(){
   const summary=selectionSummary(data,state.selection),connections=connectionsFor(data,state);
   $('scenario-label').textContent=data.sheet;
   $('map-title').textContent=selectionName();$('selection-title').textContent=selectionName();
@@ -231,6 +423,12 @@ function render(){
   $('empty-map').hidden=connections.shown.length>0;
   $('empty-map').textContent=connections.all.length?'No links pass this cutoff. Weaker connections still exist; lower the cutoff or inspect the table.':'There are no habitat links for this selection and direction.';
   $('provenance').textContent = `Workbook ${data.filename}, worksheet ${data.sheet}, range ${data.range}. Metrics calculated in this browser. Weights are source release fractions. Shoreline from Hudson Estuary Physical Habitat Units.`;
+  renderMap(singleMap, data);
+  renderTable(connections);
+  renderCharts(summary);
+}
+
+function render() {
   const metric = sizeMetric();
   const definition = $(`metric-definition-${state.nodeSize}`).textContent;
   if ($('node-size-help').textContent !== definition) {
@@ -240,9 +438,9 @@ function render(){
   if (metric) {
     $('scale-title').textContent = metric.label;
     const relative = ['hub', 'authority'].includes(metric.id);
-    $('scale-note').textContent = relative ? 'Highest score on this worksheet = 1' :
+    $('scale-note').textContent = relative ? 'Highest score within each worksheet = 1' :
       metric.id === 'incoming' && metric.maximum > manifest.scales.node_strength_max ?
-        `Scale maximum expanded to ${metric.maximum} for this worksheet` :
+        `Scale maximum expanded to ${metric.maximum}${comparison.length ? " across these worksheets" : ""}` :
         `Scale maximum: ${metric.maximum}`;
     const values = [0.1, 0.5].map(fraction => metric.count
       ? Math.max(1, Math.round(fraction * metric.maximum)) : fraction * metric.maximum);
@@ -256,14 +454,25 @@ function render(){
       label.textContent = metricLabel(values[index], metric);
     });
   }
-  renderMap();renderTable(connections);renderCharts(summary);
+  if (comparison.length) renderComparison();
+  else renderSingle();
 }
+
 function selectNode(id){state.selection=`node:${id}`;$('selection').value=state.selection;allRows=false;render();}
 function setCutoff(value){if(!Number.isFinite(value)||value<0||value>100)return;state.cutoff=value/100;$('cutoff').value=Math.min(value,5);$('cutoff-exact').value=value;$('cutoff-value').textContent=percent(state.cutoff,2);allRows=false;render();}
 function download(text,filename,type='text/csv'){const url=URL.createObjectURL(new Blob([text],{type}));const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function bindControls(){
   $('workbook-file').addEventListener('change', chooseWorkbook);
-  $('worksheet').addEventListener('change', () => { $('matrix-range').value = ''; });
+  $('view-mode').addEventListener('change', () => {
+    updateModeControls();
+    if (loadedVersion === fileVersion) loadWorksheet();
+  });
+  for (const suffix of ['', '-2', '-3']) {
+    $(`worksheet${suffix}`).addEventListener('change', () => {
+      $(`matrix-range${suffix}`).value = '';
+      updateModeControls();
+    });
+  }
   $('load-matrix').addEventListener('click', loadWorksheet);
   $('selection').addEventListener('change',()=>{state.selection=$('selection').value;allRows=false;render();});
   document.querySelectorAll('input[name=direction]').forEach(input=>input.addEventListener('change',()=>{state.direction=input.value;if(input.value!=='both' && ['incoming','outgoing'].includes(state.nodeSize)){state.nodeSize=input.value;$('node-size').value=state.nodeSize;}allRows=false;render();}));
@@ -272,11 +481,13 @@ function bindControls(){
   $('cutoff-exact').addEventListener('change',()=>{const value=Number($('cutoff-exact').value);if(!Number.isFinite(value)||value<0||value>100){$('cutoff-exact').setCustomValidity('Choose a percentage from 0 to 100.');$('cutoff-exact').reportValidity();return;}$('cutoff-exact').setCustomValidity('');setCutoff(value);});
   $('node-size').addEventListener('change',()=>{state.nodeSize=$('node-size').value;render();});
   for(const key of ['labels','retention','flush'])$(key).addEventListener('change',()=>{state[key]=$(key).checked;render();});
-  $('fit-map').addEventListener('click',fitMap);$('show-more').addEventListener('click',()=>{allRows=true;renderTable(connectionsFor(data,state));});
+  $('fit-map').addEventListener('click', () => fitMap());
+  $('fit-comparison').addEventListener('click', () => fitMap(panels[0].context.map));
+  $('show-more').addEventListener('click',()=>{allRows=true;renderTable(connectionsFor(data,state));});
   $('download-links').addEventListener('click',()=>download(connectionCsv(connectionsFor(data,state).all),`hudson_${data.id}_${selectionName().replace(/\W+/g,'_')}_${state.direction}_habitat_links.csv`));
   $('download-matrix').addEventListener('click',()=>download(matrixCsv(data),`hudson_${data.id}_complete_matrix.csv`));
   $('reset').addEventListener('click', () => {
-    Object.assign(state, defaults);
+    Object.assign(state, defaults, {limit: comparison.length ? 'all' : defaults.limit});
     allRows = false;
     $('selection').value = state.selection;
     $('limit').value = state.limit;
@@ -287,15 +498,26 @@ function bindControls(){
     $('cutoff-value').textContent = '0.5%';
     document.querySelector('input[name=direction][value=outgoing]').checked = true;
     for (const key of ['labels', 'retention', 'flush']) $(key).checked = true;
-    fitMap();
+    fitMap(panels[0]?.context.map);
     render();
   });
 }
 function showError(error){console.error(error);$('load-status').hidden=false;$('load-status').classList.add('error');$('load-status').textContent=`The viewer could not load: ${error.message}. Run the local preview server; opening index.html directly is not supported.`;}
 async function start(){
   manifest=await fetchJson('data/manifest.json');shoreline=await fetchJson(`data/${manifest.shoreline.file}`);
-  setSizeOptions();initializeMap();bindControls();
+  setSizeOptions();
+  singleMap = initializeMap($('map'));
+  singleMap.map.on('zoomend', () => renderMap(singleMap, data));
+  bindControls();
   $('load-status').hidden = true;
-  new ResizeObserver(()=>{map.invalidateSize();for(const id of ['fate-chart','flush-chart','rank-chart'])if($(id).data&&!$(id).closest('[hidden]'))Plotly.Plots.resize(id);}).observe($('map'));
+  resizeObserver = new ResizeObserver(() => {
+    for (const {map} of comparison.length ? panels.map(panel => panel.context) : [singleMap]) {
+      map.invalidateSize({pan: false});
+    }
+    for (const id of ['fate-chart','flush-chart','rank-chart','compare-fate-chart','compare-flush-chart']) {
+      if ($(id).data && !$(id).closest('[hidden]')) Plotly.Plots.resize(id);
+    }
+  });
+  resizeObserver.observe($('map'));
 }
 start().catch(showError);

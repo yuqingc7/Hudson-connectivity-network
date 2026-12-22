@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Explore directed habitat connectivity in the Hudson River estuary across 12 model scenarios.">
-<title>Hudson connectivity · Excel upload</title>
+<title>Hudson connectivity · Excel upload viewer</title>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/leaflet.js"></script><script defer src="vendor/plotly-basic.min.js"></script>
 <script defer src="vendor/xlsx.full.min.js"></script>
@@ -12,7 +12,7 @@
 <body>
 <a class="skip" href="#controls">Skip to controls</a>
 <header class="site-header">
-<div><h1>Hudson River habitat connectivity</h1><p>Directed, weighted habitat networks</p></div>
+<div><h1>Hudson River habitat connectivity</h1><p>Explore one worksheet or compare up to three.</p></div>
 <nav aria-label="Page"><a href="#explorer">Network</a><a href="#guide">Definitions</a></nav>
 </header>
 <main>
@@ -20,10 +20,17 @@
   <h2>Load a connectivity workbook</h2>
   <div class="workbook-fields">
     <label>Excel workbook <input id="workbook-file" type="file" accept=".xlsx"></label>
-    <label>Worksheet <select id="worksheet" disabled></select></label>
+    <label>View <select id="view-mode" disabled><option value="single">Single tab</option><option value="compare">Compare tabs</option></select></label>
+    <label><span id="worksheet-label">Worksheet</span> <select id="worksheet" disabled></select></label>
     <label>Stored weight units <select id="matrix-units"><option value="fraction">Fractions (0–1)</option><option value="percent">Percent numbers (0–100)</option></select></label>
     <label>Cell range (optional) <input id="matrix-range" type="text" placeholder="Auto-detect"></label>
     <button id="load-matrix" class="small-button" type="button" disabled>Load worksheet</button>
+  </div>
+  <div id="comparison-fields" class="workbook-fields" hidden>
+    <label>Second worksheet <select id="worksheet-2"></select></label>
+    <label>Second cell range (optional) <input id="matrix-range-2" type="text" placeholder="Auto-detect"></label>
+    <label>Third worksheet (optional) <select id="worksheet-3"></select></label>
+    <label id="range-3-label" hidden>Third cell range (optional) <input id="matrix-range-3" type="text" placeholder="Auto-detect"></label>
   </div>
   <p id="upload-status" class="subtle" role="status">Choose an Excel workbook to begin. The file stays in this browser.</p>
   <p class="subtle"><a href="./examples/Hudson-synthetic-connectivity-example.xlsx" download>Download a synthetic example workbook</a> (two tabs with invented connection weights).</p>
@@ -65,6 +72,19 @@
 <section id="flush-card" class="card chart-card"><h2>Flush exports</h2><div id="flush-chart" aria-label="Flush exports chart"></div><p class="subtle">Y39/Y40 are quantified here, not placed on the habitat map.</p></section>
 <section class="card chart-card"><h2 id="rank-title">Highest habitat values</h2><div id="rank-chart" aria-label="Top five habitats by the ranked metric"></div><p id="rank-note" class="subtle"></p></section>
 </aside>
+<div id="comparison-view" hidden>
+  <header class="comparison-heading">
+    <div><h2 id="comparison-title"></h2><p class="subtle">Habitat selection, link filters, zoom, and pan apply to every map.</p></div>
+    <button id="fit-comparison" class="small-button" type="button">Fit maps</button>
+  </header>
+  <div id="comparison-maps" class="comparison-maps"></div>
+  <p class="subtle">For a selected habitat or release set, blue arrows arrive, green arrows depart, and brown arrows connect members of the same set. Gold rings mark selected habitats.</p>
+  <div id="comparison-key" class="comparison-key" aria-label="Worksheet colors"></div>
+  <div class="comparison-charts">
+    <section class="card chart-card"><h2>Release fractions by worksheet</h2><div id="compare-fate-chart" aria-label="Grouped release fractions"></div><p class="subtle">“Not in matrix” is the fraction with no recorded destination.</p></section>
+    <section id="comparison-flush" class="card chart-card"><h2>Flush exports by worksheet</h2><div id="compare-flush-chart" aria-label="Grouped flush exports"></div><p id="compare-flush-note" class="subtle"></p></section>
+  </div>
+</div>
 </section>
 <section id="guide" class="guide card">
   <h2>Definitions and methods</h2>

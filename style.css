@@ -186,3 +186,34 @@ td button { border: 0; padding: 0; background: none; color: #245a83; font-size: 
 .workbook-fields input[type=text] { border: 1px solid #bcbcbc; border-radius: 2px; min-height: 35px; padding: 6px 8px; width: 145px; }
 .workbook-fields input[type=file] { max-width: 100%; }
 #upload-status.error { color: #9b342a; }
+
+/* Lay out the worksheets beside the shared controls. */
+.explorer.comparing { grid-template-columns: 245px minmax(0, 1fr); }
+#comparison-view { min-width: 0; width: 100%; }
+.comparison-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+.comparison-maps { display: grid; grid-template-columns: repeat(var(--panel-count, 2), minmax(0, 1fr)); gap: 12px; }
+.comparison-panel { min-width: 0; }
+.comparison-panel h3 { padding: 10px 12px; margin: 0; overflow-wrap: anywhere; }
+.comparison-map { height: clamp(430px, 59vh, 660px); background: white; border-block: 1px solid var(--line); }
+.comparison-panel .metric-grid { grid-template-columns: 1fr 1fr; padding: 0 12px 12px; margin-top: 0; gap: 10px; }
+.comparison-panel .metric-grid strong { font-size: 17px; }
+.comparison-panel > p { margin: 8px 12px; }
+.comparison-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.comparison-charts section { padding: 12px; min-width: 0; }
+@media (max-width: 1050px) {
+  .comparison-charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 1100px) {
+  .explorer.comparing { display: flex; flex-direction: column; }
+  .explorer.comparing .controls { position: static; width: 100%; max-height: none; }
+}
+@media (max-width: 860px) {
+  .comparison-maps[data-count="3"] { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .comparison-maps { grid-template-columns: 1fr; }
+}
+
+.comparison-key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; margin-top: 18px; }
+.comparison-key span { display: inline-flex; align-items: center; gap: 5px; }
+.comparison-key i { display: inline-block; width: 10px; height: 10px; }

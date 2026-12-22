@@ -108,7 +108,7 @@ function readWorksheet(sheet, range) {
   }
 }
 
-function loadWorksheet() {
+function loadWorksheet({revealMap = false} = {}) {
   if (!workbook) return;
   const compare = $('view-mode').value === 'compare';
   const choices = [[$('worksheet').value, $('matrix-range').value]];
@@ -157,6 +157,7 @@ function loadWorksheet() {
     render();
     uploadStatus(compare ? `Loaded ${tabs.length} worksheets for comparison.` :
       `Loaded ${data.sheet}, range ${data.range} · ${data.nodes.length} polygons.`);
+    if (revealMap) $(compare ? 'comparison-view' : 'map').scrollIntoView({block: 'start'});
   } catch (error) {
     uploadStatus(error.message, true);
   }
@@ -473,7 +474,7 @@ function bindControls(){
       updateModeControls();
     });
   }
-  $('load-matrix').addEventListener('click', loadWorksheet);
+  $('load-matrix').addEventListener('click', () => loadWorksheet({revealMap: true}));
   $('selection').addEventListener('change',()=>{state.selection=$('selection').value;allRows=false;render();});
   document.querySelectorAll('input[name=direction]').forEach(input=>input.addEventListener('change',()=>{state.direction=input.value;if(input.value!=='both' && ['incoming','outgoing'].includes(state.nodeSize)){state.nodeSize=input.value;$('node-size').value=state.nodeSize;}allRows=false;render();}));
   $('limit').addEventListener('change',()=>{state.limit=$('limit').value;render();});
@@ -502,14 +503,12 @@ function bindControls(){
     render();
   });
 }
-function showError(error){console.error(error);$('load-status').hidden=false;$('load-status').classList.add('error');$('load-status').textContent=`The viewer could not load: ${error.message}. Run the local preview server; opening index.html directly is not supported.`;}
+function showError(error){console.error(error);$('load-status').hidden=false;$('load-status').classList.add('error');$('load-status').textContent=`The viewer could not load: ${error.message}. Reload the page to try again.`;}
 async function start(){
   manifest=await fetchJson('data/manifest.json');shoreline=await fetchJson(`data/${manifest.shoreline.file}`);
   setSizeOptions();
   singleMap = initializeMap($('map'));
   singleMap.map.on('zoomend', () => renderMap(singleMap, data));
-  bindControls();
-  $('load-status').hidden = true;
   resizeObserver = new ResizeObserver(() => {
     for (const {map} of comparison.length ? panels.map(panel => panel.context) : [singleMap]) {
       map.invalidateSize({pan: false});
@@ -519,5 +518,9 @@ async function start(){
     }
   });
   resizeObserver.observe($('map'));
+  bindControls();
+  $('load-status').hidden = true;
+  $('workbook-file').disabled = false;
+  if ($('workbook-file').files.length) await chooseWorkbook();
 }
 start().catch(showError);

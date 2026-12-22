@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/leaflet.js"></script><script defer src="vendor/plotly-basic.min.js"></script>
 <script defer src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.mjs?v=2"></script>
+<script type="module" src="app.mjs?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#controls">Skip to controls</a>
@@ -19,7 +19,7 @@
 <section class="card workbook-controls" aria-label="Excel workbook">
   <h2>Load a connectivity workbook</h2>
   <div class="workbook-fields">
-    <label>Excel workbook <input id="workbook-file" type="file" accept=".xlsx"></label>
+    <label>Excel workbook <input id="workbook-file" type="file" accept=".xlsx" disabled></label>
     <label>View <select id="view-mode"><option value="single">Single tab</option><option value="compare">Compare tabs</option></select></label>
     <label><span id="worksheet-label">Worksheet</span> <select id="worksheet" disabled></select></label>
     <label>Stored weight units <select id="matrix-units"><option value="fraction">Fractions (0–1)</option><option value="percent">Percent numbers (0–100)</option></select></label>
@@ -40,7 +40,7 @@
     <p>Use fractions for values Excel stores as 0.05, including cells formatted as 5%. Use percent numbers if Excel stores the value as 5.</p>
   </details>
 </section>
-<div id="load-status" role="status" class="status-banner">Loading map resources…</div>
+<div id="load-status" role="status" class="status-banner">Preparing the shoreline map. Workbook selection will be available shortly.</div>
 <section id="explorer" class="explorer" aria-label="Network explorer" hidden>
 <aside id="controls" class="controls card">
 <div class="section-heading"><h2>Selection and connections</h2></div>

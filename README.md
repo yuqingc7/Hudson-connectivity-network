@@ -2,7 +2,7 @@
 
 [Open the Excel upload viewer](https://yuqingc7.github.io/Hudson-connectivity-network/)
 
-The viewer maps directed connections between Hudson River habitat polygons from a connectivity matrix. Select a polygon or release set to explore incoming and outgoing links, compare habitat roles, and view self-retention and flush export.
+The viewer maps directed connections between Hudson River habitat polygons from a connectivity matrix. Select a polygon or release set to explore incoming and outgoing links, compare habitat roles, and view self-retention and flush export. You can explore a single worksheet or compare up to three worksheets side by side.
 
 ## Example visualization
 
@@ -16,11 +16,19 @@ The Synthetic 2 worksheet shows incoming and outgoing links for Y25 at a 0.1% cu
 
 1. Choose an `.xlsx` file up to 25 MB.
 2. Select a worksheet and the units stored in its cells. Use **Fractions (0–1)** for both `0.05` and an Excel percentage stored as `0.05` but displayed as `5%`. Use **Percent numbers (0–100)** when the cell stores the number `5` to mean 5%.
-3. Click **Load worksheet**. To compare another tab, select it and load it from the same workbook.
+3. In **Single tab** mode, click **Load worksheet**.
 
 For a new workbook, put one square matrix on each tab starting at **A1**. Put destination IDs across row 1 and source IDs down column A. Use the same IDs on both axes, once each. Include habitat polygons **Y1–Y38** and, when available, flush zones **Y39** and **Y40**. Enter a numeric zero for absent connections. Each row can sum to at most 100% of that source's releases.
 
 Leave **Cell range** blank for that layout. The viewer also detects the existing project heading `Connectivity Yellow Polygons 30 runs Combined`. For a matrix elsewhere on a tab, specify its cell range and include the row and column labels if present. An unlabeled range must contain 38 or 40 polygons in Y-ID order.
+
+## Compare worksheets
+
+1. Choose **Compare tabs** under **View**.
+2. Select two worksheets from the same workbook. Add an optional third worksheet, then click **Load comparison**. The synthetic workbook is enough to try a two-tab comparison.
+3. Select a habitat or release set. The maps share that selection, the connection direction, the display cutoff, and the node-size setting. Zoom or pan on any map to move them together.
+
+Each map has a summary. The grouped charts below the maps compare release fractions and flush exports across worksheets. The cutoff changes the links drawn on the maps. The summaries and charts use the complete matrices. Choose **Single tab** to return to one map.
 
 ## Read the network
 
